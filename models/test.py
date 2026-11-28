@@ -3,16 +3,19 @@ import traceback
 from build123d import *
 from ocp_viewer import *
 
-try:
-    with BuildPart() as plate:
-        with BuildSketch():
-            RectangleRounded(80, 60, 8)
-            Circle(12, mode=Mode.SUBTRACT)
-            with GridLocations(60, 40, 2, 2):
-                Circle(3, mode=Mode.SUBTRACT)
-        extrude(amount=10)
-    show(plate)
+length, width, thickness = 80, 50, 4
+corner_radius = 8
+slot_length, slot_width, slot_spacing = 24, 6, 50
+rim_width, rim_height = 3, 10
 
+try:
+    outline = RectangleRounded(length, width, radius=corner_radius)
+    outline -= RegularPolygon(radius=7, side_count=6)
+    for x in (-slot_spacing / 2, slot_spacing / 2):
+        outline -= Pos(x, 0) * SlotOverall(slot_length, slot_width, rotation=90)
+
+    plate = extrude(outline, amount=thickness)
+    show(plate)
 
 except BaseException as e:
     err = traceback.format_exc()

@@ -1,0 +1,12 @@
+[language-server.basedpyright]
+command = "basedpyright-langserver"
+args = ["--stdio"]
+
+# Optional: dial down strictness so build123d operator overloading 
+# (like Plane.XZ * Pos(...) or part -= hole) doesn't trigger noisy warnings
+[language-server.basedpyright.config.basedpyright.analysis]
+typeCheckingMode = "basic"
+
+[[language]]
+name = "python"
+language-servers = ["basedpyright"]
