@@ -15,6 +15,12 @@ try:
         outline -= Pos(x, 0) * SlotOverall(slot_length, slot_width, rotation=90)
 
     plate = extrude(outline, amount=thickness)
+
+    blank = RectangleRounded(length, width, radius=corner_radius)
+    rim = blank - offset(blank, amount=-rim_width)
+
+    plate += extrude(rim, amount=rim_height)
+
     show(plate)
 
 except BaseException as e:
