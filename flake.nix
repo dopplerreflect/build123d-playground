@@ -41,7 +41,7 @@
               uv venv .venv
             fi
             source .venv/bin/activate
-            uv pip install build123d ocp-viewer git+https://github.com/jdegenstein/filewatcher123d
+            uv pip install git+https://github.com/gumyr/build123d ocp-viewer git+https://github.com/jdegenstein/filewatcher123d
           '';
           # shellHook = ''
           #   venv=".venv"
