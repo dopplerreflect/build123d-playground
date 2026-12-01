@@ -3,5 +3,10 @@
   "venv": ".venv",
   "typeCheckingMode": "basic",
   "reportArgumentType": "none",
-  "reportWildcardImportFromLibrary": "none"
+  "reportWildcardImportFromLibrary": "none",
+  "extraPaths": [
+    ".",
+    "models/tutorial"
+  ]
+
 }
