@@ -69,22 +69,18 @@ try:
     # plates against the revolved crescent (which also left a zero area sliver
     # on each rib). The outer end is pulled 0.5 into the 1 mm wall so each rib
     # is buried in the shell rather than lying tangent to its outer surface.
-    fin_profile = make_face(
+    rib_profile = make_face(
         Plane.XZ * (
             globe_outer_arc +
             Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
         )
     )
-    fin = extrude(fin_profile, 0.25, both=True) & Pos(0, 0, ring_h) * Sphere(od / 2 - 0.5)
-    fin -= bracket_ring
-    fins = PolarLocations(0, 108) * fin
+    rib = extrude(rib_profile, 0.25, both=True) & Pos(0, 0, ring_h) * Sphere(od / 2 - 0.5)
+    rib -= bracket_ring
+    ribs = PolarLocations(0, 108) * rib
 
-    globe += Compound(fins)
+    globe += Compound(ribs)
 
-    globe.color = "white"
-
-    # screw_head_hole = Pos(0, 0, ring_h) * Sketch(Circle(screw_head_d / 2))
-    # screw_head_hole = extrude(screw_head_hole, -50)
     screw_head_hole = Pos(0, 0, ring_h - screw_head_d / 2 + 0.5) * (
         Sphere(screw_head_d / 2) +
         Cylinder(radius=screw_head_d / 2, height=50, align=(Align.CENTER, Align.CENTER, Align.MAX))
@@ -142,6 +138,10 @@ try:
 
     led_bracket += clips
     led_bracket.color = "black"
+    globe.color = "#f0f0d0"
+
+    globe.label = "Globe"
+    led_bracket.label = "LED Bracket"
 
     show(globe, led_bracket) 
 
