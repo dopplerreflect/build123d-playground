@@ -28,16 +28,6 @@ try:
     globe_inner_face = Line(globe_inner_arc @ 1, inner_face_center)
     globe_outer_face = Line(globe_outer_arc @ 1, outer_face_center)
 
-    # Smooth transition from the inner seat edge of wall_ring down into the inner
-    # face of the globe. The start tangent continues the vertical seat face
-    # downward (wall_ring travels up it, hence the negation) and the end tangent
-    # continues globe_inner_arc, so the profile is tangent continuous at both ends.
-    # seat_blend = Spline(
-    #     wall_ring @ 0,
-    #     globe_inner_arc @ 0,
-    #     tangents=[-(wall_ring % 0), globe_inner_arc % 0],
-    # )
-
     plan = Line(outer_face_center, inner_face_center) + globe_inner_face + globe_inner_arc + wall_ring + globe_outer_arc + globe_outer_face
 
     plan = Plane.XZ * plan
@@ -48,27 +38,11 @@ try:
 
     profile.color = "yellow"
 
-    fin_shell_sketch = Plane.XZ * (
-        globe_outer_arc +
-        Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
-    )
-    fin_shell = revolve(make_face(fin_shell_sketch))
-    fin_shell.color = "#440088"
-    
-    bb = fin_shell_sketch.bounding_box()
-    fin_rect = Plane.XZ * Rectangle(bb.max.X - bb.min.X, bb.max.Z - bb.min.Z, align=(Align.MIN, Align.MIN))
-    fin_rect = Pos((bb.min.X, 0, bb.min.Z)) * fin_rect
-    fin_rect = make_face(fin_rect)
-    fin = extrude(fin_rect, 0.25, both=True)
-    fins = PolarLocations(0, 108) * fin
-    shaped_fins = Compound(fins) & fin_shell 
-    
     globe = revolve(profile, axis=Axis.Z)
 
-    globe += shaped_fins
-    
-    globe.color = "white"
-    
+    # Bosses sit on the seat face at z >= ring_h + 3 and the ribs never reach
+    # above ring_h, so the bosses can be added before the ribs are patterned.
+    # This keeps them out of the 108-solid boolean below.
     top = globe.faces().sort_by(Axis.Z)[-1]
 
     boss_locations = PolarLocations(od / 2 - screw_shaft_d / 2 - 4, 4)
@@ -80,7 +54,34 @@ try:
     envelope = Pos(0, 0, ring_h) * Sphere(od / 2 - 1)
 
     boss = extrude(boss, dir=(0, 0, 1), until=Until.FIRST, target=envelope)
-    globe += Compound(children=boss_locations * boss) & envelope 
+    globe += Compound(children=boss_locations * boss) & envelope
+
+    # Groove for the led bracket. It cuts the ribs as well, but it is a surface
+    # of revolution, so cutting it into one rib and patterning that rib gives
+    # the same result as cutting it into the fused globe - and it is free there.
+    bracket_ring = Plane.XZ * Sketch( Pos(od / 2 - boss_od, ring_h) * Circle(1.5) )
+    bracket_ring = revolve(bracket_ring, Axis.Z)
+
+    globe -= bracket_ring
+
+    # Ribs: the crescent between the outer wall and the seat line. That face is
+    # the rib profile, so it is extruded directly instead of clipping 108
+    # plates against the revolved crescent (which also left a zero area sliver
+    # on each rib). The outer end is pulled 0.5 into the 1 mm wall so each rib
+    # is buried in the shell rather than lying tangent to its outer surface.
+    fin_profile = make_face(
+        Plane.XZ * (
+            globe_outer_arc +
+            Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
+        )
+    )
+    fin = extrude(fin_profile, 0.25, both=True) & Pos(0, 0, ring_h) * Sphere(od / 2 - 0.5)
+    fin -= bracket_ring
+    fins = PolarLocations(0, 108) * fin
+
+    globe += Compound(fins)
+
+    globe.color = "white"
 
     # screw_head_hole = Pos(0, 0, ring_h) * Sketch(Circle(screw_head_d / 2))
     # screw_head_hole = extrude(screw_head_hole, -50)
@@ -92,13 +93,10 @@ try:
     screw_shaft_hole = Pos(0, 0, ring_h + 3) * Sketch(Circle(screw_shaft_d / 2))
     screw_shaft_hole = extrude(screw_shaft_hole, -3)
 
-    globe -= boss_locations * screw_head_hole
-    globe -= boss_locations * screw_shaft_hole
-
-    bracket_ring = Plane.XZ * Sketch( Pos(od / 2 - boss_od, ring_h) * Circle(1.5) )
-    bracket_ring = revolve(bracket_ring, Axis.Z)
-
-    globe -= bracket_ring
+    # One boolean for all 8 screw holes instead of two booleans of four.
+    globe -= Compound(
+        list(boss_locations * screw_head_hole) + list(boss_locations * screw_shaft_hole)
+    )
     
     # od = 80 # for test print
     
@@ -145,7 +143,7 @@ try:
     led_bracket += clips
     led_bracket.color = "black"
 
-    show(globe) 
+    show(globe, led_bracket) 
 
     export_stl(globe, "stl/led-enclosure-globe.stl")
     export_stl(led_bracket, "stl/led-enclosure-bracket.stl")
