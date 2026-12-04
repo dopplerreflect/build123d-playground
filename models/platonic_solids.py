@@ -50,9 +50,9 @@ def make_platonic_solid(
     return poly.scale(circumradius / current_radius)
 
 # Generate all 5 solids arranged in a row
-solids = [
-    Pos(x * 30, 0, 0) * make_platonic_solid(f, circumradius=10.0)
-    for x, f in enumerate([4, 6, 8, 12, 20])
-]
+# solids = [
+#     Pos(x * 30, 0, 0) * make_platonic_solid(f, circumradius=10.0)
+#     for x, f in enumerate([4, 6, 8, 12, 20])
+# ]
 
-show(solids, solids[4].edges())
+# show(solids, solids[4].edges())
