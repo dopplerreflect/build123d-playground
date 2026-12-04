@@ -13,8 +13,9 @@ boss_od, screw_shaft_d, screw_head_d = 16, 4.2, 12
 try:
 
     globe_outer_arc = CenterArc((0, ring_h), od / 2, 0, -45)
-    globe_inner_arc = CenterArc((0, ring_h), od / 2 - 1, -20, -25)
+    globe_inner_arc = CenterArc((0, ring_h), od / 2 - 1, 0, -45)
     wall_ring = Polyline(
+        globe_inner_arc @ 0,
         (od / 2 - boss_od, ring_h),
         (od / 2 - boss_od, ring_h + 3),
         (od / 2, ring_h + 3),
@@ -31,13 +32,13 @@ try:
     # face of the globe. The start tangent continues the vertical seat face
     # downward (wall_ring travels up it, hence the negation) and the end tangent
     # continues globe_inner_arc, so the profile is tangent continuous at both ends.
-    seat_blend = Spline(
-        wall_ring @ 0,
-        globe_inner_arc @ 0,
-        tangents=[-(wall_ring % 0), globe_inner_arc % 0],
-    )
+    # seat_blend = Spline(
+    #     wall_ring @ 0,
+    #     globe_inner_arc @ 0,
+    #     tangents=[-(wall_ring % 0), globe_inner_arc % 0],
+    # )
 
-    plan = Line(outer_face_center, inner_face_center) + globe_inner_face + globe_inner_arc + seat_blend + wall_ring + globe_outer_arc + globe_outer_face
+    plan = Line(outer_face_center, inner_face_center) + globe_inner_face + globe_inner_arc + wall_ring + globe_outer_arc + globe_outer_face
 
     plan = Plane.XZ * plan
     
@@ -47,8 +48,25 @@ try:
 
     profile.color = "yellow"
 
+    fin_shell_sketch = Plane.XZ * (
+        globe_outer_arc +
+        Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
+    )
+    fin_shell = revolve(make_face(fin_shell_sketch))
+    fin_shell.color = "#440088"
+    
+    bb = fin_shell_sketch.bounding_box()
+    fin_rect = Plane.XZ * Rectangle(bb.max.X - bb.min.X, bb.max.Z - bb.min.Z, align=(Align.MIN, Align.MIN))
+    fin_rect = Pos((bb.min.X, 0, bb.min.Z)) * fin_rect
+    fin_rect = make_face(fin_rect)
+    fin = extrude(fin_rect, 0.25, both=True)
+    fins = PolarLocations(0, 108) * fin
+    shaped_fins = Compound(fins) & fin_shell 
+    
     globe = revolve(profile, axis=Axis.Z)
 
+    globe += shaped_fins
+    
     globe.color = "white"
     
     top = globe.faces().sort_by(Axis.Z)[-1]
@@ -126,10 +144,10 @@ try:
 
     led_bracket += clips
     led_bracket.color = "black"
-    
-    show(profile, globe, led_bracket)
-    
-    export_stl(globe, "stl/led-enclosure.stl")
+
+    show(globe) 
+
+    export_stl(globe, "stl/led-enclosure-globe.stl")
     export_stl(led_bracket, "stl/led-enclosure-bracket.stl")
 
 except BaseException as e:
