@@ -96,6 +96,7 @@ try:
     led_bracket_top = ring_h + 3 
 
     led_bracket_sketch = Plane.XY.offset(led_bracket_top) * Sketch(Circle(od / 2 - ring_d + 3))
+
     # # pie shape to be removed from disc
     pl1 = PolarLine((0, 0, led_bracket_top), length=od / 2, angle=60) 
     pl2 = PolarLine((0, 0, led_bracket_top), length=od / 2, angle=-60) 
@@ -114,19 +115,30 @@ try:
     led_bracket -= Pos(0, 0, led_bracket_top) * Cylinder(13, 3, align=(Align.CENTER, Align.CENTER, Align.MAX))
 
     # ring to surround led board
-    led_bracket += revolve(Plane.XZ * Sketch(Pos(15.5, led_bracket_top) * Rectangle(2, 2.5, align=(Align.CENTER, Align.MIN))))
+    led_bracket += revolve(Plane.XZ * Sketch(Pos(15.5, led_bracket_top) * Rectangle(2, 5, align=(Align.CENTER, Align.MIN))))
+
+    # semi-spherical retainer
+    loc = Location((0, 0, 21), (0, -33, 0))
+    si = loc * Sphere(14.5, -90, 0, 360, align=(Align.CENTER, Align.CENTER, Align.MAX))
+    so = loc * Sphere(16.5, -90, 0, 360, align=(Align.CENTER, Align.CENTER, Align.MAX))
+    s = so - si
+    s = split(s, Plane.XY.offset(21), keep=Keep.TOP)
+    led_bracket += s
 
     # cutout for t10 connector
-    led_bracket -= Pos(0, 0, led_bracket_top) * Box(18, 10, 2.5, align=(Align.MIN, Align.CENTER, Align.MIN))
+    led_bracket -= Pos(0, 0, led_bracket_top) * Box(18, 10, 17, align=(Align.MIN, Align.CENTER, Align.MIN))
 
     # remove some material below t10 cutout
     led_bracket -= Pos(16, 0, led_bracket_top) * Box(10, 25, 2.5, align=(Align.MIN, Align.CENTER, Align.MAX))
 
     # lip to hold top of circuit board in ring
-    ring_lip = Pos(-16.6, 0, led_bracket_top + 2.5) * Box(3.5, 20, 2, align=(Align.MIN, Align.CENTER, Align.MIN))
+    ring_lip = Pos(-16.6, 0, led_bracket_top + 2.5) * Box(4.5, 20, 2, align=(Align.MIN, Align.CENTER, Align.MIN))
     rl_clip = Pos(0, 0, -15.1) * Sphere(od / 4)
     rl_clip.color="white"
     led_bracket += ring_lip & rl_clip
+    # slot for board to fall into
+    c = Pos(1, 0, led_bracket_top + 1.5) * Cylinder(14.5, 3)
+    led_bracket -= c
 
     globe += wall_ring
     
