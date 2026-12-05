@@ -122,22 +122,11 @@ try:
     # remove some material below t10 cutout
     led_bracket -= Pos(16, 0, led_bracket_top) * Box(10, 25, 2.5, align=(Align.MIN, Align.CENTER, Align.MAX))
 
-    # cutout for clips
-    led_bracket -= Pos(0, 0, led_bracket_top + 2.5) * Box(4.5, 34, 2.5, align=(Align.CENTER, Align.CENTER, Align.MAX))
-
-    # clips to hold led circuit board in
-    clip_pl = Plane.YZ * Polyline(
-         (15.5, led_bracket_top + 2.5),
-         (15.5, led_bracket_top + 6),
-         (13.5, led_bracket_top + 3.5),
-         (14.5, led_bracket_top + 2.5),
-         (14.5, led_bracket_top),
-         (18, led_bracket_top),
-    )
-    clip_pl += Bezier(clip_pl @ 0, (0, 15.5, led_bracket_top), clip_pl @ 1)
-    clip_face = make_face(clip_pl)
-    clips = PolarLocations(0, 2) * extrude(make_face(clip_face), amount=2, both=True)
-    led_bracket += clips
+    # lip to hold top of circuit board in ring
+    ring_lip = Pos(-16.6, 0, led_bracket_top + 2.5) * Box(3.5, 20, 2, align=(Align.MIN, Align.CENTER, Align.MIN))
+    rl_clip = Pos(0, 0, -15.1) * Sphere(od / 4)
+    rl_clip.color="white"
+    led_bracket += ring_lip & rl_clip
 
     globe += wall_ring
     
@@ -147,7 +136,7 @@ try:
     globe.label = "Globe"
     led_bracket.label = "LED Bracket"
 
-    show(globe, led_bracket) 
+    show(led_bracket, globe)
 
     export_stl(globe, "stl/led-enclosure-globe.stl")
     export_stl(led_bracket, "stl/led-enclosure-bracket.stl")
