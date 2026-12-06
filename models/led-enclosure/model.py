@@ -12,6 +12,7 @@ boss_od, screw_shaft_d, screw_head_d = 16, 4.2, 12
 
 try:
 
+    # GLOBE
     globe_outer_arc = CenterArc((0, ring_h), od / 2, 0, -45)
     globe_inner_arc = CenterArc((0, ring_h), od / 2 - 1, 0, -45)
     inner_face_center = (0, (globe_inner_arc @ 1).Y)
@@ -20,7 +21,7 @@ try:
     globe_inner_face = Line(globe_inner_arc @ 1, inner_face_center)
     globe_outer_face = Line(globe_outer_arc @ 1, outer_face_center)
 
-    plan = (
+    globe_profile = (
         Line(outer_face_center, inner_face_center) +
         globe_inner_face +
         globe_inner_arc +
@@ -28,16 +29,27 @@ try:
         globe_outer_arc +
         globe_outer_face
     )
-    plan = Plane.XZ * plan
+    globe_profile = Plane.XZ * globe_profile
     
-    plan.color = "yellow"
+    globe_face = make_face(globe_profile)
 
-    profile = make_face(plan)
+    globe = revolve(globe_face, axis=Axis.Z)
 
-    profile.color = "yellow"
+    # Ribs: the crescent between the outer wall and the seat line. That face is
+    # the rib profile, so it is extruded directly instead of clipping 108
+    # plates against the revolved crescent (which also left a zero area sliver
+    # on each rib). The outer end is pulled 0.5 into the 1 mm wall so each rib
+    # is buried in the shell rather than lying tangent to its outer surface.
+    rib_profile = make_face(
+        Plane.XZ * (
+            globe_outer_arc +
+            Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
+        )
+    )
+    rib = extrude(rib_profile, 0.25, both=True) & Pos(0, 0, ring_h) * Sphere(od / 2 - 0.5)
+    ribs = PolarLocations(0, 108) * rib
 
-    globe = revolve(profile, axis=Axis.Z)
-
+    # WALL RING : interface of globe to wall
     wall_ring = Pos(0, 0, ring_h) * (
         Cylinder(od / 2, 3, align=(Align.CENTER, Align.CENTER, Align.MIN)) -
         Cylinder(od / 2 - boss_od, 3, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -57,23 +69,6 @@ try:
     envelope = Pos(0, 0, ring_h) * Sphere(od / 2 - 1)
 
     boss = extrude(boss, dir=(0, 0, 1), until=Until.FIRST, target=envelope)
-    globe += Compound(children=boss_locations * boss) & envelope
-
-    # Ribs: the crescent between the outer wall and the seat line. That face is
-    # the rib profile, so it is extruded directly instead of clipping 108
-    # plates against the revolved crescent (which also left a zero area sliver
-    # on each rib). The outer end is pulled 0.5 into the 1 mm wall so each rib
-    # is buried in the shell rather than lying tangent to its outer surface.
-    rib_profile = make_face(
-        Plane.XZ * (
-            globe_outer_arc +
-            Polyline(globe_outer_arc @ 0, (od / 2 - boss_od, ring_h), globe_inner_arc @ 1, globe_outer_arc @ 1)
-        )
-    )
-    rib = extrude(rib_profile, 0.25, both=True) & Pos(0, 0, ring_h) * Sphere(od / 2 - 0.5)
-    ribs = PolarLocations(0, 108) * rib
-
-    globe += Compound(ribs)
 
     screw_head_hole = Pos(0, 0, ring_h - screw_head_d / 2 + 0.5) * (
         Sphere(screw_head_d / 2) +
@@ -87,8 +82,7 @@ try:
     bosses = Compound(
         list(boss_locations * screw_head_hole) + list(boss_locations * screw_shaft_hole)
     )
-    globe -= bosses
-    wall_ring -= bosses
+     
     # od = 80 # for test print
     
     # disc at z of ring_h
@@ -108,9 +102,6 @@ try:
 
     led_bracket = extrude(led_bracket_sketch, amount=-led_bracket_thickness, taper=-22.5)
 
-    # cut out slots in wall_ring for led_bracket
-    wall_ring -= led_bracket
-    
     # hole in center
     led_bracket -= Pos(0, 0, led_bracket_top) * Cylinder(13, 3, align=(Align.CENTER, Align.CENTER, Align.MAX))
 
@@ -140,15 +131,19 @@ try:
     c = Pos(1, 0, led_bracket_top + 1.5) * Cylinder(14.5, 3)
     led_bracket -= c
 
+    globe += Compound(children=boss_locations * boss) & envelope
+    globe += Compound(ribs)
     globe += wall_ring
-    
+    globe -= bosses
+    globe -= led_bracket
+
     led_bracket.color = "#111122"
     globe.color = "#f0f0d0"
 
     globe.label = "Globe"
     led_bracket.label = "LED Bracket"
 
-    show(led_bracket, globe)
+    show(globe)
 
     export_stl(globe, "stl/led-enclosure-globe.stl")
     export_stl(led_bracket, "stl/led-enclosure-bracket.stl")
