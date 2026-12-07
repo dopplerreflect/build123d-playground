@@ -14,12 +14,41 @@
     {
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
+
           packages = [
             pkgs.basedpyright
             pkgs.libnotify
             pkgs.python313
             pkgs.uv
-            (pkgs.writeShellScriptBin "f" ''exec fw123d "$@"'')
+
+            # `f <model.py>` runs a model and re-runs it on every save. The
+            # engine is watch_cad.py at the top of the project, deliberately
+            # outside the store so editing it takes effect without re-entering
+            # the shell.
+            (pkgs.writeShellScriptBin "f" ''
+              set -euo pipefail
+              if [ $# -lt 1 ]; then
+                echo "Usage: f <path/to/model.py>" >&2
+                exit 1
+              fi
+              if [ $# -gt 1 ]; then
+                echo "f: unexpected arguments: ''${*:2}" >&2
+                exit 1
+              fi
+
+              target="$(realpath -m "$1")"
+              dir="$(dirname "$target")"
+              while [ "$dir" != "/" ]; do
+                if [ -f "$dir/watch_cad.py" ]; then
+                  python="$(command -v python || command -v python3)"
+                  exec "$python" "$dir/watch_cad.py" "$target"
+                fi
+                dir="$(dirname "$dir")"
+              done
+
+              echo "f: no watch_cad.py found at or above $target" >&2
+              exit 1
+            '')
           ];
 
           # The cadquery-ocp wheel dlopens these from the host, so provide them

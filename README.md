@@ -10,7 +10,13 @@ Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. The devSh
 only runs `uv sync --frozen` when one of those files changes (tracked by a hash in
 `.venv/.deps-hash`), so entering the shell is otherwise instant and offline.
 
-`f` is a wrapper for `fw123d`, the live-reload viewer.
+`f model.py` runs a model in the viewer and re-runs it whenever any `.py` file in
+the project changes. It replaces `fw123d`, which executed models in a separate
+IPython kernel whose output nobody read, so a traceback never reached the
+terminal. `watch_cad.py` imports build123d and ocp_viewer once and executes the
+model in the same process, so a re-run is fast, a failing save prints its
+traceback (and a desktop notification), and the viewer keeps the last model
+that ran.
 
 ### Changing dependencies
 
