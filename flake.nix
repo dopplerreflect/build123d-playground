@@ -23,7 +23,7 @@
 
           # The cadquery-ocp wheel dlopens these from the host, so provide them
           # from nixpkgs instead of relying on whatever is installed system-wide.
-          env = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+          env = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
               pkgs.stdenv.cc.cc.lib
               pkgs.libGL
@@ -39,6 +39,7 @@
             fi
             source .venv/bin/activate
             uv pip install git+https://github.com/gumyr/build123d ocp-viewer git+https://github.com/jdegenstein/filewatcher123d
+            alias f=fw123d
           '';
         };
       });
