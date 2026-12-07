@@ -19,6 +19,7 @@
             pkgs.libnotify
             pkgs.python313
             pkgs.uv
+            (pkgs.writeShellScriptBin "f" ''exec fw123d "$@"'')
           ];
 
           # The cadquery-ocp wheel dlopens these from the host, so provide them
@@ -38,8 +39,14 @@
               uv venv .venv
             fi
             source .venv/bin/activate
-            uv pip install git+https://github.com/gumyr/build123d ocp-viewer git+https://github.com/jdegenstein/filewatcher123d
-            alias f=fw123d
+
+            # Only sync when the dependency spec changed, so entering the shell
+            # is a no-op instead of a network round trip.
+            deps_hash=$(sha256sum pyproject.toml uv.lock | sha256sum | cut -d' ' -f1)
+            if [ "$(cat .venv/.deps-hash 2>/dev/null)" != "$deps_hash" ]; then
+              uv sync --frozen --quiet
+              echo "$deps_hash" > .venv/.deps-hash
+            fi
           '';
         };
       });

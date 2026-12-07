@@ -1,0 +1,16 @@
+[project]
+name = "build123d-playground"
+version = "0.0.0"
+requires-python = ">=3.13"
+dependencies = [
+  "build123d",
+  "ocp-viewer==1.4.0",
+  "filewatcher123d",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+build123d = { git = "https://github.com/gumyr/build123d", rev = "1b820007eaee1987a752bbec9afe87cee37e9ee6" }
+filewatcher123d = { git = "https://github.com/jdegenstein/filewatcher123d", rev = "76b9f553345969b72522652d6b5dc6ea964f35a7" }
