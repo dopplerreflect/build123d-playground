@@ -2,10 +2,10 @@ import subprocess
 import traceback
 from build123d import *
 from ocp_viewer import *
-from platonic_solids import make_platonic_solid
+from lib.platonic_solids import make_platonic_solid
 
 try:
-    dodeca = Rot(0, 32, 0) * make_platonic_solid(6) 
+    dodeca = Rot(0, 32, 0) * make_platonic_solid(12) 
     
     spheres = []
     indices = []
