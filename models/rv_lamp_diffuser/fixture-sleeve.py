@@ -34,6 +34,15 @@ locking_tabs = PolarLocations(0, 3) * locking_tab
 
 sleeve += locking_tabs
 
+label = Plane.YZ * (
+    Pos(0, sleeve_shoulder_height) *
+    Text(f"{sleeve_radius} mm", font_size=8, align=Align.CENTER)
+)
+
+label = project_to_shape(label, sleeve, hit=Hit.FARTHEST)
+label = extrude(label, amount=0.25, dir=(1, 0, 0))
+sleeve += label
+
 export_stl(sleeve, "stl/fixture-interface.stl")
 
 show(sleeve)
