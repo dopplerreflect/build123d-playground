@@ -201,8 +201,16 @@ def main(argv: list[str]) -> int:
         return 1
 
     root = project_root(target)
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
+    # The model's own folder goes on the path as well, ahead of the root, so a
+    # model can import the modules beside it by bare name (`from dimensions
+    # import *`) and the folder can be renamed without touching those imports.
+    # `python model.py` gets this for free; runpy.run_path does not add the
+    # directory of a plain .py file, which is why it has to be done here.
+    # The tradeoff is that a module named like a stdlib one (math.py, types.py)
+    # in a model folder would shadow the real one.
+    for directory in (str(root), str(target.parent)):
+        if directory not in sys.path:
+            sys.path.insert(0, directory)
 
     viewer = start_viewer(VIEWER_PORT)
     if port_in_use(VIEWER_PORT):
