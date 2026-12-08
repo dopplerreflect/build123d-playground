@@ -1,1 +1,10 @@
-foo = 20
+if_ring_or = 114 / 2
+if_ring_minor_thickness = 1
+if_ring_minor_height = 4
+if_ring_major_thickness = 3
+if_ring_major_height = 4
+if_ring_tab_d = 4
+if_ring_tab_dist_to_major = 1.5
+if_ring_tab_rim_to_tip = 3
+if_ring_ir = if_ring_or - (if_ring_minor_thickness + if_ring_major_thickness)
+if_ring_height = if_ring_minor_height + if_ring_major_height
