@@ -1,0 +1,53 @@
+import math
+
+from build123d import *
+from ocp_viewer import *
+from dimensions import *
+from fixture_sleeve import sleeve
+from lib.platonic_solids import make_platonic_solid, PHI
+
+wall_thickness = 1.0  # mm
+
+base = make_platonic_solid(12, sleeve_radius * 1.1255)
+
+# Outward unit normal and a point on one face of `base`
+face = base.faces()[0]
+normal = face.normal_at(face.center()).normalized()
+inradius = abs(face.center().dot(normal))
+
+# Scale factor so the face normal distance shrinks by `wall_thickness`
+n = 1.0 - (wall_thickness / inradius)
+
+base -= scale(base, by=n)
+
+rx_deg = math.degrees(math.pi / 2 - math.atan(PHI))  # ~31.7175 deg
+dodeca = Rot(0, rx_deg, 0) * base
+dodeca_envelope = dodeca
+
+dodeca = split(dodeca, bisect_by=Plane.XY,  keep=Keep.BOTTOM)
+
+edges = dodeca.edges().filter_by_position(Axis.Z, minimum=-1, maximum=1).sort_by_distance((0, 0, 0))[-10:]
+deca = make_face(edges)
+deca = extrude(deca, -1, taper=27)
+dodeca += deca
+dodeca_hole = extrude(Circle(sleeve_radius - sleeve_shoulder_thickness), -1)
+dodeca -= dodeca_hole
+dodeca += sleeve
+
+rib_sketch = Plane.YZ.offset(sleeve_radius - sleeve_shoulder_thickness) * Pos(0, -1) * Sketch(Rectangle(1, 23.5, align=(Align.CENTER, Align.MAX, Align.CENTER)))
+rib_face = make_face(rib_sketch)
+rib_locations = PolarLocations(0, 50)
+ribs = []
+
+for i, loc in enumerate(rib_locations):
+    ribs.append(loc * extrude(rib_face, dir=(-1, 0, 0), until=Until.FIRST, target=dodeca_envelope))
+
+dodeca += dodeca_envelope & Compound(ribs)
+
+sleeve.color="black"
+dodeca.color="#eeeeaa"
+
+show(dodeca)
+
+
+export_stl(dodeca, "stl/dodeca-diffuser.stl")
