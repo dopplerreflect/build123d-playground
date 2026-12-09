@@ -32,7 +32,6 @@ deca = extrude(deca, -1, taper=27)
 dodeca += deca
 dodeca_hole = extrude(Circle(sleeve_radius - sleeve_shoulder_thickness), -1)
 dodeca -= dodeca_hole
-dodeca += sleeve
 
 rib_sketch = Plane.YZ.offset(sleeve_radius - sleeve_shoulder_thickness) * Pos(0, -1) * Sketch(Rectangle(1, 23.5, align=(Align.CENTER, Align.MAX, Align.CENTER)))
 rib_face = make_face(rib_sketch)
@@ -51,10 +50,14 @@ for i, loc in enumerate(rib_locations):
 
 dodeca += Compound(ribs)
 
+sleeve.label = "Sleeve"
 sleeve.color="black"
+dodeca.label = "Diffuser"
 dodeca.color="#eeeeaa"
 
+mesher = Mesher()
+mesher.add_shape([dodeca, sleeve])
+mesher.write("3mf/diffuser.3mf")
+
+dodeca += sleeve
 show(dodeca)
-
-
-export_stl(dodeca, "stl/dodeca-diffuser.stl")
