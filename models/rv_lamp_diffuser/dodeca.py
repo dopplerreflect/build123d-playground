@@ -18,11 +18,11 @@ inradius = abs(face.center().dot(normal))
 # Scale factor so the face normal distance shrinks by `wall_thickness`
 n = 1.0 - (wall_thickness / inradius)
 
-base -= scale(base, by=n)
+inner = scale(base, by=n)
+base -= inner
 
 rx_deg = math.degrees(math.pi / 2 - math.atan(PHI))  # ~31.7175 deg
 dodeca = Rot(0, rx_deg, 0) * base
-dodeca_envelope = dodeca
 
 dodeca = split(dodeca, bisect_by=Plane.XY,  keep=Keep.BOTTOM)
 
@@ -39,10 +39,17 @@ rib_face = make_face(rib_sketch)
 rib_locations = PolarLocations(0, 50)
 ribs = []
 
-for i, loc in enumerate(rib_locations):
-    ribs.append(loc * extrude(rib_face, dir=(-1, 0, 0), until=Until.FIRST, target=dodeca_envelope))
+# The extrusion is trimmed to the cavity of the hollow shell, rotated to match
+# the shell. `until`/`target` cannot do this: the extrusion happens before the
+# polar rotation, so every rib would get the same length, measured along the
+# unrotated +X ray. Grow the cavity 0.4 mm so the rib tips fuse into the wall.
+rib_length = 20.0  # mm, longer than the cavity is deep past the bore
+rib_cavity = offset(Rot(0, rx_deg, 0) * inner, amount=0.4)
 
-dodeca += dodeca_envelope & Compound(ribs)
+for i, loc in enumerate(rib_locations):
+    ribs.append((loc * extrude(rib_face, amount=rib_length)) & rib_cavity)
+
+dodeca += Compound(ribs)
 
 sleeve.color="black"
 dodeca.color="#eeeeaa"

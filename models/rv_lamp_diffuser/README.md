@@ -7,7 +7,7 @@ Derived from Dream Lighting LED Cabin Fixture 4.5 RV Dome Light With Switch
 *
 | Aluminum Pan  |  mm |
 | :---          | ---:|
-| outer radius  | 54.5|
+| outer radius  | 55.8|
 | rim height    |    4|
 
 *
